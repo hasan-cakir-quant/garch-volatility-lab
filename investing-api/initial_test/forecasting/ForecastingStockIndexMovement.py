@@ -1,5 +1,8 @@
 #Book=Successfull Algoritm Trading
 #Page=103
+"""Forecasts next-day up/down direction for BIST equities: builds lagged-return
+features and evaluates several scikit-learn classifiers (LR, LDA, QDA, LSVC,
+RSVM, RandomForest), reporting each model's hit rate and confusion matrix."""
 import warnings
 import sys
 warnings.filterwarnings("ignore")
@@ -16,6 +19,8 @@ from sklearn.svm import LinearSVC,SVC
 from data.InvestingPriceData import InvestingPriceData
 
 def create_lagged_series(investing_code,start_date,end_date,lags=5):
+    """Fetch daily prices for a symbol and build a DataFrame of `lags` prior-day
+    percentage returns plus a Direction column (+1 up / -1 down) for the day."""
     dataRequester=InvestingPriceData(investing_code,"D",start_date-datetime.timedelta(days=365),end_date)
     ts=dataRequester.GetResult('DF')
 
@@ -49,6 +54,8 @@ def create_lagged_series(investing_code,start_date,end_date,lags=5):
     tsret=tsret[tsret.index>=start_date]
     return tsret
 def calculate_hitrates(equity):
+    """Train each classifier on 2014-2016 lagged returns, test on 2017-2018, and
+    return a result dict of per-model hit rates and confusion-matrix cells."""
     #Create lag seris of the THYAO
     result={"Data":[],"IsSuccess":True,"ErrorMessage":""}
     try:

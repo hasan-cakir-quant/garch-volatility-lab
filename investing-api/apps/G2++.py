@@ -1,7 +1,11 @@
+"""QuantLib G2++ two-factor interest-rate model demo: builds a flat yield
+term structure, calibrates the G2 model to a grid of swaption volatilities,
+and prints the fitted parameters plus a calibration error report."""
 import QuantLib as ql
 from collections import namedtuple
 import math
 
+# Valuation ("today") and settlement dates for the pricing environment
 today = ql.Date(27, ql.December, 2011);
 settlement= ql.Date(31, ql.December, 2011);
 ql.Settings.instance().evaluationDate = today;
@@ -10,7 +14,9 @@ term_structure = ql.YieldTermStructureHandle(
     )
 index = ql.Euribor1Y(term_structure)
 print(index)
-CalibrationData = namedtuple("CalibrationData", 
+# Each calibration instrument is a swaption keyed by option expiry (start),
+# underlying swap tenor (length) and its quoted Black volatility.
+CalibrationData = namedtuple("CalibrationData",
                              "start, length, volatility")
 data = [CalibrationData(1, 1, 0.596), CalibrationData(1, 2, 0.49),CalibrationData(1, 5, 0.439),CalibrationData(1, 7, 0.405),
         CalibrationData(1, 10, 0.392),
@@ -47,6 +53,8 @@ data = [CalibrationData(1, 1, 0.596), CalibrationData(1, 2, 0.49),CalibrationDat
         ]
 
 def create_swaption_helpers(data, index, term_structure, engine):
+    """Build a list of QuantLib SwaptionHelper calibration instruments, one per
+    CalibrationData row, each wired to the given pricing engine."""
     swaptions = []
     fixed_leg_tenor = ql.Period(1, ql.Years)
     fixed_leg_daycounter = ql.Actual360()
@@ -66,6 +74,8 @@ def create_swaption_helpers(data, index, term_structure, engine):
         swaptions.append(helper)
     return swaptions 
 def calibration_report(swaptions, data):
+    """Print a table comparing model vs. market swaption prices/vols and report
+    the cumulative RMS relative error of the calibration."""
     print("-"*82)
     print ("%15s %15s %15s %15s %15s" % \
     ("Model Price", "Market Price", "Implied Vol", "Market Vol", "Rel Error"))
@@ -75,9 +85,11 @@ def calibration_report(swaptions, data):
         model_price = s.modelValue()
         market_vol = data[i].volatility
         black_price = s.blackPrice(market_vol)
+        # Relative price error of the model vs. the Black market price
         rel_error = model_price/black_price - 1.0
         implied_vol = s.impliedVolatility(model_price,
                                           1e-5, 50, 0.0, 0.50)
+        # Relative vol error; squared and accumulated for the RMS figure below
         rel_error2 = implied_vol/market_vol-1.0
         cum_err += rel_error2*rel_error2
         
@@ -88,14 +100,17 @@ def calibration_report(swaptions, data):
 
 
 
+# G2 (two-factor additive Gaussian) short-rate model priced on a trinomial tree
 model = ql.G2(term_structure);
 engine = ql.TreeSwaptionEngine(model, 25)
 swaptions = create_swaption_helpers(data, index, term_structure, engine)
 
+# Calibrate the model parameters to the swaption grid via Levenberg-Marquardt
 optimization_method = ql.LevenbergMarquardt(1.0e-8,1.0e-8,1.0e-8)
 end_criteria = ql.EndCriteria(1000, 100, 1e-6, 1e-8, 1e-8)
 model.calibrate(swaptions, optimization_method, end_criteria)
 
+# G2++ parameters: mean-reversions (a,b), vols (sigma,eta) and correlation (rho)
 a, sigma, b, eta, rho = model.params()
 
 print("a = %6.5f, sigma = %6.5f, b = %6.5f, eta = %6.5f, rho = %6.5f " % (a, sigma, b, eta, rho))

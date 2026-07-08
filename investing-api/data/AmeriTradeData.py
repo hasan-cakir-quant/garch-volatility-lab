@@ -1,3 +1,5 @@
+"""Client for the TD Ameritrade price-history REST API; fetches historical
+OHLCV candles for a symbol and returns them as a date-indexed pandas DataFrame."""
 import datetime
 import requests
 import json
@@ -5,6 +7,7 @@ import pandas as pd
 import numpy as np
 
 class AmeriTradeHistoryDataService:
+      """Thin wrapper around the TD Ameritrade /pricehistory endpoint."""
       def __init__(self, apiKey):
 
         """
@@ -15,12 +18,15 @@ class AmeriTradeHistoryDataService:
         self.apiKey=apiKey
 
       def __ParseResponse(self,responseText):
+          """Parse the JSON 'candles' array from an API response into a
+          date-indexed OHLCV DataFrame. Raises ValueError if no candles exist."""
           data = json.loads(responseText)
-      
+
           if "candles" not in data:
               raise ValueError("Data does not exist")
           dataHistory=data["candles"]
           df=pd.DataFrame(dataHistory)
+          # API timestamps are epoch milliseconds; convert to datetime
           df['datetime'] = pd.to_datetime(df['datetime'], unit='ms')
           #dataHistory["datetime"] = [datetime.utcfromtimestamp(date).strftime(dateFormat) for date in dataHistory["datetime"]]
           df.columns=['Open','High','Low','Close','Volume','Date']
@@ -53,10 +59,12 @@ class AmeriTradeHistoryDataService:
         apiurl="https://api.tdameritrade.com/v1/marketdata/"+symbol+"/pricehistory"
         url=apiurl+"?apikey="+self.apiKey+"&frequencyType="+frequencyType+"&frequency="+str(frequency)+"&needExtendedHoursData="+str(needExtendedHoursData)
         if (startDate is not None) & (endDate is not None):
+            # Explicit date range: pass start/end as epoch-millisecond timestamps
             _startDate=int((startDate-epoch).total_seconds() * 1000.0)
             _endDate=int((endDate-epoch).total_seconds()*1000.0)
             url+="&startDate="+str(_startDate)+"&endDate="+str(_endDate)
         else:
+            # Otherwise request a rolling window defined by period/periodType
             url+="&period="+str(period)+"&periodType="+periodType
         response = requests.request("GET", url)
         result=self.__ParseResponse(response.text)

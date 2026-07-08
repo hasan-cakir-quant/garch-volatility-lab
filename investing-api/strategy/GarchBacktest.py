@@ -1,3 +1,6 @@
+"""Backtrader backtest driven by a pre-computed GARCH(1,1) signal: pulls weekly
+OHLCV data plus an sGarch_1_1 signal column from SQL Server and trades long
+whenever the signal is positive."""
 from __future__ import (absolute_import, division, print_function,
                         unicode_literals)
 
@@ -8,6 +11,8 @@ from backtrader.feeds import PandasData
 from datetime import datetime,timedelta
 import pandas as pd
 class GenericCSV_Signal(PandasData):
+    """Backtrader data feed that adds an extra 'signal' line (the GARCH signal)
+    on top of the standard OHLCV columns."""
 
     # Add a 'pe' line to the inherited ones from the base class
     lines = ('signal',)
@@ -73,10 +78,12 @@ class MA_CrossOver(bt.Strategy):
         #sma_fast = self.p._movav(period=self.p.fast)
         #sma_slow = self.p._movav(period=self.p.slow)
 
+        # Long entry signal: true whenever the GARCH signal line is positive
         self.buysig = self.data.signal>0
 
     def next(self):
-      
+        # If already in the market, exit once the signal turns non-positive;
+        # otherwise open a long position sized to available cash.
         if self.position.size:
             if self.buysig < 1:
                 self.sell(size=self.position.size)
@@ -95,13 +102,15 @@ cerebro = bt.Cerebro()
 cerebro.addstrategy(MA_CrossOver)
 
 from data.AmeriTradeData import AmeriTradeHistoryDataService
-import pyodbc 
+import pyodbc
+# Connect to the local SQL Server instance holding the weekly data + signals
 conn = pyodbc.connect('Driver={SQL Server};'
                       'Server=localhost\SQLEXPRESS;'
                       'Database=Investing;'
                       'Trusted_Connection=yes;')
 df = pd.read_sql_query("SELECT [Week],[Open],[High],[Low],[Close],[Volume],[sGarch_1_1] FROM WeeklyData Where SymbolCode='CFFN'", conn,parse_dates=True)
 df['Week'] = pd.to_datetime(df['Week'])
+# Rename DB columns to the lowercase names backtrader expects (+ 'signal')
 data_new = df.rename(columns={'Open': 'open','High':'high','Low': 'low','Close':'close','Volume':'volume','Week':'datetime','sGarch_1_1':'signal'})
 #data_new=data_new.set_index('datetime')
 #print(data_new.head())

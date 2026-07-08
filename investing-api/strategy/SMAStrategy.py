@@ -1,3 +1,6 @@
+"""SMA crossover backtest: for every symbol tied to a strategy in the SQL
+Server database, runs a fast/slow moving-average crossover strategy over weekly
+data and stores the resulting portfolio profit rate in the StrategyResult table."""
 from datetime import datetime,timedelta
 import backtrader as bt
 import backtrader.indicators as btind
@@ -37,9 +40,11 @@ class MA_CrossOver(bt.Strategy):
         sma_fast = self.p._movav(period=self.p.fast)
         sma_slow = self.p._movav(period=self.p.slow)
 
+        # CrossOver is +1 when fast crosses above slow, -1 when it crosses below
         self.buysig = btind.CrossOver(sma_fast, sma_slow)
 
     def next(self):
+        # Sell on a downward cross while long; buy (all-in) on an upward cross
         if self.position.size:
             if self.buysig < 0:
                 self.sell(size=self.position.size)
@@ -58,12 +63,15 @@ strategy="KHAYYAM"
 strategyResultDescription="From 2015 to Today"
 
 
+# Connect to the local SQL Server instance holding symbols and results
 conn = pyodbc.connect('Driver={SQL Server};'
                       'Server=localhost\SQLEXPRESS;'
                       'Database=Investing;'
                       'Trusted_Connection=yes;')
+# Pull every symbol assigned to this strategy in the SymbolStrategy mapping
 symbols=pd.read_sql_query("Select SymbolCode,Description,Sector,Industry from Symbol Where SymbolCode in (Select SymbolCode From SymbolStrategy Where StrategyId='"+strategy+"')", conn)
 cursor = conn.cursor()
+# Backtest each symbol independently and persist its profit rate
 for index, row in symbols.iterrows():
     try:
         symbol=row['SymbolCode']
@@ -79,10 +87,12 @@ for index, row in symbols.iterrows():
         initial_portfolio_value=cerebro.broker.getvalue();
         cerebro.run()
         final_portfolio_value = cerebro.broker.getvalue()
+        # Profit rate = final / initial portfolio value (1.0 means break-even)
         profit_rate=final_portfolio_value/initial_portfolio_value
         #Print out the final result
         print('Final Portfolio Value: {}'.format(profit_rate))
         insert_values=["'"+symbol+"'","'"+strategy+"'","'"+strategyResultDescription+"'",profit_rate]
+        # Upsert (insert or update) the result row keyed by symbol/strategy/description
         query=('MERGE INTO {table_name} as Target '
                 'USING (SELECT * FROM '
                 '(VALUES ({vals})) '

@@ -1,3 +1,9 @@
+# InitialGarchCalculation-Auto Arima.R
+# Variant of the initial daily sGARCH backfill that uses auto.arima() to pick
+# the ARMA mean order (instead of the manual AIC grid search). For each day in
+# a rolling 500-day window it fits an sGARCH(1,1), forecasts one step ahead,
+# and INSERTs a new dbo.DailyData row when one does not already exist.
+
 library(xts)
 library(zoo)
 library(quantmod)
@@ -7,16 +13,18 @@ library(rugarch)
 library(RODBC)
 
 CalculateGarch<-function(con,symbol,yahoo_symbol,startDate,endDate){
+  # Pad the start by ~2 years so the first window has 500 prior observations
   ffrom<-as.Date(startDate) - as.difftime(730,unit="days")
   #print(ffrom)
   getSymbols(yahoo_symbol,src="yahoo",from=ffrom,to=endDate)
   data<-get(yahoo_symbol)
   
   stock_prices<-na.omit(data, na.action = "omit", fill = NULL)
-  
+
+  # Daily log returns; first (undefined) return set to 0
   returns = diff(log(Cl(stock_prices)))
   returns[as.character(head(index(Cl(stock_prices)),1))] = 0
-  
+
   symbol_data<-merge(stock_prices,returns, join='inner')
   symbol_data$sGARCH_1_1= 0
   symbol_data$eGARCH_1_0= 0
@@ -24,18 +32,20 @@ CalculateGarch<-function(con,symbol,yahoo_symbol,startDate,endDate){
   symbol_data$iGARCH_1_1= 0
   windowLength = 500
   foreLength = length(symbol_data) - windowLength
-  
+
+  # Slide the 500-day window forward one day at a time and forecast each day
   for (d in 0:foreLength) {
 
     #Subset of daily return data
     tryCatch({
-   
+
     if(windowLength+d>length(returns))
     break
     dailyReturnsSubSet = returns[(1+d):(windowLength+d)]
-    
-   
+
+
     #Applying to auto arima to find arma orders for GARCH model.
+    # auto.arima picks (p,d,q) automatically; order['p'] / order['q'] feed the GARCH mean
     fit <- auto.arima(dailyReturnsSubSet)
     order<-arimaorder(fit)
     sGarchResult<-0
@@ -43,10 +53,12 @@ CalculateGarch<-function(con,symbol,yahoo_symbol,startDate,endDate){
     fGarchResult<-0
     iGarchResult<-0
     
+    # sGARCH(1,1) using the auto.arima-selected ARMA mean and skewed-GED innovations
     sgarch11_spec <- ugarchspec(variance.model = list(model="sGARCH",garchOrder = c(1, 1)),mean.model = list(armaOrder = c(unname(order['p']), unname(order['q'])),include.mean=T),distribution.model="sged")
     sgarch11_fit<- tryCatch(ugarchfit(spec=sgarch11_spec, data=dailyReturnsSubSet,solver = 'hybrid'), error=function(e) e, warning=function(w) w)
-    if(!is(sgarch11_fit, "warning")) 
+    if(!is(sgarch11_fit, "warning"))
     {
+      # One-step-ahead forecasted return for the day after the window
       forecasted = ugarchforecast(sgarch11_fit, n.ahead=1)
       result = forecasted@forecast$seriesFor
       #symbol_data[colnames(result),8]=result[1]
@@ -97,9 +109,10 @@ CalculateGarch<-function(con,symbol,yahoo_symbol,startDate,endDate){
     day<-current_date
     
     
+    # Only insert if this symbol/day row is not already present
     isExistQuery<-sprintf("Select Id From dbo.DailyData Where Id='%s'",dailyDataId)
     isExist<-sqlQuery(con,isExistQuery)
-    
+
     if(nrow(isExist)>0)
     {
       print(paste(day,"Already Exist!"))
@@ -113,10 +126,12 @@ CalculateGarch<-function(con,symbol,yahoo_symbol,startDate,endDate){
       adjClose<-symbol_data[current_date,6]
       dailyReturn<-symbol_data[current_date,7]
       
+      # Insert the day's OHLCV plus each GARCH forecast (only sGarch is set here)
       insert_query<-sprintf("INSERT INTO dbo.DailyData(Id,SymbolCode,[Day],[Open],[High],[Low],[Close],AdjClose,Volume,sGarch_1_1,eGarch_1_1,fGarch_1_1,iGarch_1_1) VALUES('%s','%s','%s',%f,%f,%f,%f,%f,%f,%.9f,%.9f,%.9f,%.9f)"
                             ,dailyDataId,symbol,day,open,high,low,close,adjClose,volume,sGarchResult,eGarchResult,fGarchResult,iGarchResult)
       sqlQuery(con,insert_query)
-      
+
+      # Track the latest GARCH-processed day per symbol (for resuming)
       update_query<-sprintf("UPDATE dbo.Symbol SET GarchLatestUpdate='%s' Where SymbolCode='%s'",day,symbol)
       sqlQuery(con,update_query)
       
@@ -135,6 +150,7 @@ CalculateGarch<-function(con,symbol,yahoo_symbol,startDate,endDate){
   }
 }
 
+# Open the SQL Server connection and load the symbol watchlist
 con <- odbcDriverConnect('driver={SQL Server};server=localhost\\SQLEXPRESS;database=Investing;trusted_connection=true')
 res <- sqlQuery(con, 'SELECT * FROM dbo.Symbol')
 
@@ -144,15 +160,18 @@ for(row in 1:nrow(res)){
   description <- res[row, "Description"]
   garch_latest_update <- res[row, "GarchLatestUpdate"]
 
+  # Skip symbols already updated through yesterday
   if(!is.na(garch_latest_update) && garch_latest_update==Sys.Date()-as.difftime(1,unit="days")){
     next
   }
-  
+
+  # Backfill from a fixed date, or resume from the last processed day
   startDate="2018-12-31"
   if(!is.na(garch_latest_update)){
     startDate=garch_latest_update
   }
 
+  # Skip BA and CBL (excluded from this run)
   if(code!="BA" && code!="CBL")
   {
     print(paste("******************",description,"Start!**************************"))
@@ -161,4 +180,4 @@ for(row in 1:nrow(res)){
   }
   
 }
-odbcCloseAll()
+odbcCloseAll()  # Close all open ODBC connections

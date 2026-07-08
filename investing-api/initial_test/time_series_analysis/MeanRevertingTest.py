@@ -1,3 +1,6 @@
+"""Tests whether equity price series are mean-reverting using the Augmented
+Dickey-Fuller test and the Hurst exponent, then batch-applies both across the
+BIST universe loaded from an Excel workbook."""
 import statsmodels.tsa.stattools as ts
 from datetime import datetime
 from numpy import cumsum,log,polyfit,sqrt,std,subtract
@@ -60,6 +63,8 @@ amzn=web.DataReader("AMZN","yahoo",datetime(2000,1,1),datetime(2015,1,1))
 print("Hurst(THYAO):   %s"% hurst(amzn['Adj Close']))
 
 def calculate_adfuller(equity):
+    """Run the ADF test on an equity's 2016-2019 close prices; returns a result
+    dict with the raw adfuller output or an error flag."""
     result={"Data":[],"IsSuccess":True,"ErrorMessage":""}
     try:
         startDate = datetime(2016, 1, 1, 0, 0,0)
@@ -74,6 +79,8 @@ def calculate_adfuller(equity):
         result["ErrorMessage"]=sys.exc_info()[0]
     return result
 def calculate_hurst(equity):
+    """Compute the Hurst exponent of an equity's 2016-2019 close prices; returns
+    a result dict with the value or an error flag."""
     result={"Data":[],"IsSuccess":True,"ErrorMessage":""}
     try:
         startDate = datetime(2016, 1, 1, 0, 0,0)
@@ -91,7 +98,8 @@ def calculate_hurst(equity):
 
 
 def apply_hurst():
-
+    """Compute the Hurst exponent for the first few BIST equities and, for
+    reference, for synthetic GBM/mean-reverting/trending series; print results."""
     bist_equities=pd.read_excel('BİST Ulusal Tüm Bileşenler.xlsm',sheet_name="BİST Ulusal Tüm Bileşenler", index_col=2)  # replace with the path to your XLSM file
     bist_equities=bist_equities[:5]
     final_result=pd.DataFrame(index=bist_equities.index)
@@ -122,6 +130,8 @@ def apply_hurst():
     print(final_result)
 
 def apply_adfuller():
+    """Run the ADF test across all BIST equities and export the test statistic
+    and 1/5/10% critical values to an Excel file."""
     bist_equities=pd.read_excel('BİST Ulusal Tüm Bileşenler.xlsm',sheet_name="BİST Ulusal Tüm Bileşenler", index_col=2)  # replace with the path to your XLSM file
     #bist_equities=bist_equities[:1]
     final_result=pd.DataFrame(index=bist_equities.index)

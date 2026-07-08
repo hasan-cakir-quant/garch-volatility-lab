@@ -1,3 +1,6 @@
+"""Cointegrated Augmented Dickey-Fuller (CADF) test for a pairs-trading
+candidate (THYAO vs PGSUS): regresses one price series on the other to get the
+hedge ratio, then runs an ADF test on the residual spread for stationarity."""
 from data.InvestingPriceData import InvestingPriceData
 import datetime
 import numpy as np
@@ -20,6 +23,7 @@ register_matplotlib_converters()
 #and then test for stationarity under the linear combination.
 
 def plot_price_series(df,ts1,ts2):
+    """Plot the two price series ts1 and ts2 over time on a shared axis."""
     months=mdates.MonthLocator() #every month
     fig,ax=plt.subplots()
     ax.plot(df.index,df[ts1],label=ts1)
@@ -38,6 +42,7 @@ def plot_price_series(df,ts1,ts2):
     plt.show()
 
 def plot_scatter_series(df,ts1,ts2):
+    """Scatter-plot ts1 against ts2 to visualise their linear relationship."""
     plt.xlabel('%s Price (TL)' % ts1)
     plt.ylabel('%s Price (TL)' % ts2)
     plt.title('%s and %s Price Scatterplot' % (ts1,ts2))
@@ -45,6 +50,7 @@ def plot_scatter_series(df,ts1,ts2):
     plt.show()
 
 def plot_residual(df):
+     """Plot the regression residual (the spread) stored in df['res'] over time."""
      months=mdates.MonthLocator() #every month
      fig,ax=plt.subplots()
      ax.plot(df.index,df["res"],label="Residuals")
@@ -82,9 +88,13 @@ if __name__=="__main__":
     #Plot two time series
     plot_price_series(df,"THYAO","PGSUS")
     plot_scatter_series(df,"THYAO","PGSUS")
+    # OLS regression of PGSUS on THYAO; the slope is the hedge ratio (beta)
     res=sm.ols(formula="PGSUS ~ THYAO ",data=df).fit()
     beta_hr=res.params[1]
+    # Residual = spread of the hedged pair; test it for stationarity below
     df["res"]=df["PGSUS"]-beta_hr*df["THYAO"]
     plot_residual(df)
+    # ADF on the residual: a test statistic below the critical values implies a
+    # stationary (mean-reverting) spread, i.e. the pair is cointegrated
     cadf=ts.adfuller(df["res"])
     print(cadf)

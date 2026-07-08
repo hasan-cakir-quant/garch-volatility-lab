@@ -1,4 +1,7 @@
-﻿using System;
+﻿// EF Core DbContext for the "Investing" SQL Server database.
+// Exposes the Symbol and WeeklyData tables and configures their mapping (keys, columns, relationships).
+// This class was scaffolded from an existing database (reverse engineered), hence the partial class + warning.
+using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 
@@ -33,6 +36,7 @@ namespace GarchBacktest.Data
         {
             modelBuilder.HasAnnotation("Relational:Collation", "SQL_Latin1_General_CP1_CI_AS");
 
+            // Symbol table: one row per tradable instrument, keyed by its ticker code.
             modelBuilder.Entity<Symbol>(entity =>
             {
                 entity.HasKey(e => e.SymbolCode);
@@ -58,12 +62,14 @@ namespace GarchBacktest.Data
                     .IsUnicode(false);
             });
 
+            // WeeklyData table: one row per symbol per week (OHLC prices plus the GARCH(1,1) signal).
             modelBuilder.Entity<WeeklyDatum>(entity =>
             {
                 entity.HasIndex(e => e.SymbolCode, "IX_DailyData_SymbolCode");
 
                 entity.Property(e => e.Id).HasMaxLength(30);
 
+                // Maps the SGarch11 property to the underlying "sGarch_1_1" database column.
                 entity.Property(e => e.SGarch11).HasColumnName("sGarch_1_1");
 
                 entity.Property(e => e.SymbolCode)

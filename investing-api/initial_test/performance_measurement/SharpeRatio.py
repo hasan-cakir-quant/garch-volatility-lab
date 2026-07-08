@@ -1,5 +1,8 @@
 #Book=Successfull Algoritm Trading
 #Page=114
+"""Sharpe-ratio experiments: computes the annualised Sharpe ratio for a
+buy-and-hold equity (excess over a risk-free rate) and for a market-neutral
+long/short position against a benchmark index."""
 import datetime
 import numpy as np
 import pandas as pd 
@@ -16,9 +19,12 @@ def annualised_sharpe(returns, N=252):
 
     The function assumes that the returns are the excess of those compared to a benchmark
     """
+    # Sharpe = sqrt(N) * mean(excess returns) / std(excess returns)
     return np.sqrt(N)*returns.mean()/returns.std()
 
 def equity_sharpe(ticker):
+    """Annualised Sharpe ratio of a buy-and-hold position in `ticker`, using
+    daily returns in excess of an assumed constant risk-free rate."""
     startDate = datetime.datetime(2016, 1, 1, 0, 0,0)
     endDate=datetime.datetime(2019, 1, 1, 0, 0,0)
     investingPriceData=InvestingPriceData(ticker,"D",startDate,endDate)
@@ -32,6 +38,8 @@ def equity_sharpe(ticker):
     return annualised_sharpe(pdf["excess_daily_ret"])
 
 def market_neutral_sharpe(ticker,benchmark):
+    """Annualised Sharpe ratio of a market-neutral strategy: long `ticker`,
+    short `benchmark`, net return = (long - short)/2."""
     startDate = datetime.datetime(2016, 1, 1, 0, 0,0)
     endDate=datetime.datetime(2019, 1, 1, 0, 0,0)
     tickerData=InvestingPriceData(ticker,"D",startDate,endDate)
