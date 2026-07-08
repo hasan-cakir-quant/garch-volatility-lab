@@ -21,7 +21,7 @@ def annualised_sharpe(returns, N=252):
 def equity_sharpe(ticker):
     startDate = datetime.datetime(2016, 1, 1, 0, 0,0)
     endDate=datetime.datetime(2019, 1, 1, 0, 0,0)
-    investingPriceData=InvestingPriceData(ticker,"D",startDate,endDate,"https://tvc4.forexpros.com/REDACTED/1572468035/10/10/63/history")
+    investingPriceData=InvestingPriceData(ticker,"D",startDate,endDate)
 
     pdf=investingPriceData.GetResult('DF')
     pdf["daily_ret"]=pdf['Close'].pct_change()
@@ -34,8 +34,8 @@ def equity_sharpe(ticker):
 def market_neutral_sharpe(ticker,benchmark):
     startDate = datetime.datetime(2016, 1, 1, 0, 0,0)
     endDate=datetime.datetime(2019, 1, 1, 0, 0,0)
-    tickerData=InvestingPriceData(ticker,"D",startDate,endDate,"https://tvc4.forexpros.com/REDACTED/1572468035/10/10/63/history")
-    benchData=InvestingPriceData(benchmark,"D",startDate,endDate,"https://tvc4.forexpros.com/REDACTED/1572468035/10/10/63/history")
+    tickerData=InvestingPriceData(ticker,"D",startDate,endDate)
+    benchData=InvestingPriceData(benchmark,"D",startDate,endDate)
     bench=benchData.GetResult('DF')
     tick=tickerData.GetResult('DF')
 
@@ -52,10 +52,10 @@ def market_neutral_sharpe(ticker,benchmark):
 
 if __name__=="__main__":
     #THYAO
-    print(equity_sharpe("19581"))
+    print(equity_sharpe("THYAO"))
 
     #THYAO and BIST100 
-    print(market_neutral_sharpe("19581","19155"))
+    print(market_neutral_sharpe("THYAO","19155"))
 
 
 

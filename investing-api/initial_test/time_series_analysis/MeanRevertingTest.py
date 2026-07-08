@@ -13,7 +13,7 @@ import pandas_datareader.data as web
 #Null hypothesis=Test Statistic must be smaller than critical values, thus time series is mean reverting,not random walk.
 #startDate = datetime(2016, 1, 1, 0, 0,0)
 #endDate=datetime(2018, 12, 31, 0, 0,0)
-#investingPriceData=InvestingPriceData("19581","D",startDate,endDate,"https://tvc4.forexpros.com/REDACTED/1572468035/10/10/63/history")
+#investingPriceData=InvestingPriceData("THYAO","D",startDate,endDate)
 
 #price_data=investingPriceData.GetResult('DF')
 #print(ts.adfuller(price_data['Close'],1))
@@ -64,7 +64,7 @@ def calculate_adfuller(equity):
     try:
         startDate = datetime(2016, 1, 1, 0, 0,0)
         endDate=datetime(2019, 12, 15, 0, 0,0)
-        investingPriceData=InvestingPriceData(equity["Investing Id"],"D",startDate,endDate,"https://tvc4.forexpros.com/REDACTED/1572468035/10/10/63/history")
+        investingPriceData=InvestingPriceData(equity["Investing Id"],"D",startDate,endDate)
 
         price_data=investingPriceData.GetResult('DF')
         adfuller_test=ts.adfuller(price_data['Close'],1)
@@ -78,7 +78,7 @@ def calculate_hurst(equity):
     try:
         startDate = datetime(2016, 1, 1, 0, 0,0)
         endDate=datetime(2019, 12, 15, 0, 0,0)
-        investingPriceData=InvestingPriceData(equity["Investing Id"],"D",startDate,endDate,"https://tvc4.forexpros.com/REDACTED/1572468035/10/10/63/history")
+        investingPriceData=InvestingPriceData(equity["Investing Id"],"D",startDate,endDate)
 
         price_data=investingPriceData.GetResult('DF')
         hurst_test=hurst(price_data['Close'])

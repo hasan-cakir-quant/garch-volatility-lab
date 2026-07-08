@@ -16,7 +16,7 @@ from sklearn.svm import LinearSVC,SVC
 from data.InvestingPriceData import InvestingPriceData
 
 def create_lagged_series(investing_code,start_date,end_date,lags=5):
-    dataRequester=InvestingPriceData(investing_code,"D",start_date-datetime.timedelta(days=365),end_date,"https://tvc4.forexpros.com/REDACTED/1572468035/10/10/63/history")
+    dataRequester=InvestingPriceData(investing_code,"D",start_date-datetime.timedelta(days=365),end_date)
     ts=dataRequester.GetResult('DF')
 
     #Create the new lag data frame

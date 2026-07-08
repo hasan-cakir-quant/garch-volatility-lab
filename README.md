@@ -18,7 +18,7 @@ backtests simple trading strategies.
 │
 ├── investing-api/      # Python — data collection, analysis & backtesting
 │   ├── apps/           #   entry-point scripts
-│   ├── data/           #   data services (AmeriTrade API, investing.com scraping, CSV)
+│   ├── data/           #   data services (broker API + pluggable CSV price loader)
 │   ├── strategy/       #   backtrader strategies (GARCH, RSI, SMA)
 │   ├── backtest/       #   backtesting harness  (add your own strategies here)
 │   ├── initial_test/   #   exploratory studies
@@ -62,6 +62,19 @@ Sys.setenv(TDA_API_KEY = "your-api-key-here")
 > **Note:** TD Ameritrade's developer API was retired following the Charles
 > Schwab migration. To run the data-collection pieces against a live source
 > you will need to adapt them to a currently supported broker/data API.
+
+### Price data
+
+`InvestingPriceData` is a **pluggable OHLCV loader**. Earlier revisions pulled
+prices from a third-party site's private endpoint; scraping it violated that
+site's terms of service, so the network code was removed. Point the loader at
+your own data — a broker/vendor API you are licensed to use, or CSV files with
+columns `Date, Open, High, Low, Close, Volume`:
+
+```python
+from data.InvestingPriceData import InvestingPriceData
+df = InvestingPriceData("THYAO", "D", start_date, end_date, source="data/THYAO.csv").GetResult("DF")
+```
 
 Market-data files (`.xlsx`, `.xlsm`, `.csv`) are intentionally **not** tracked
 in this repository — supply your own and point the scripts at them (look for

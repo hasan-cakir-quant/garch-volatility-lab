@@ -64,8 +64,8 @@ def plot_residual(df):
 if __name__=="__main__":
     startDate =datetime.datetime(2016, 1, 1,0,0,0)
     endDate=datetime.datetime(2017, 1, 1,0,0,0)
-    thyaoRequester=InvestingPriceData("19581","D",startDate,endDate,"https://tvc4.forexpros.com/REDACTED/1572468035/10/10/63/history")
-    pgsusRequester=InvestingPriceData("40456","D",startDate,endDate,"https://tvc4.forexpros.com/REDACTED/1572468035/10/10/63/history")
+    thyaoRequester=InvestingPriceData("THYAO","D",startDate,endDate)
+    pgsusRequester=InvestingPriceData("PGSUS","D",startDate,endDate)
     thyaoData=thyaoRequester.GetResult('DF')
     pgsusData=pgsusRequester.GetResult('DF')
     #arex=data.DataReader("AREX","yahoo",startDate,endDate);
