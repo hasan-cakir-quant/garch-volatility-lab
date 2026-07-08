@@ -1,7 +1,7 @@
-# Investing
+# garch-volatility-lab
 
-A personal research playground for quantitative trading and volatility
-modeling, spanning three languages. It collects market data, models
+A personal research lab for GARCH-family volatility modeling and quantitative
+trading, spanning three languages. It collects market data, models
 volatility with GARCH-family models, runs time-series diagnostics, and
 backtests simple trading strategies.
 
