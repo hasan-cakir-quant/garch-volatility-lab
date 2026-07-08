@@ -70,8 +70,8 @@ the `# replace with the path to your ... file` comments).
 ## Running
 
 ```bash
-# C# backtest
-cd garch-backtest && dotnet run
+# C# backtest — project/solution files are not tracked; create one, then run:
+cd garch-backtest && dotnet new console --force && dotnet run
 
 # Python (run individual scripts from the investing-api root so imports resolve)
 cd investing-api && python MainApp.py
